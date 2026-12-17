@@ -28,61 +28,24 @@ chiffres, `+ - * /`, `^`, `( )`, Entrée, Retour arrière et Échap.
   Si vous changez `namespace`, déplacez aussi `MainActivity.java` dans le dossier correspondant et modifiez sa ligne `package`.
   ⚠️ Une fois l'application publiée, cet identifiant ne peut plus jamais changer.
 
-## 2. Créer votre clé de signature (une seule fois)
+## 2 et 3. Clé de signature et compilation
 
-Google exige que chaque envoi soit signé avec votre « clé d'importation ». Il faut Java installé
-(il l'est avec Android Studio). Dans un terminal :
+- La clé de signature (`upload.jks`) et son mot de passe sont gardés **hors de GitHub**, par vous.
+- À chaque envoi sur la branche `main`, GitHub Actions compile l'application et dépose dans la
+  branche **`builds`** : `calcuclasse-test.apk` (à installer pour tester), `calcuclasse-non-signe.aab`
+  et le journal `build.log`.
+- L'AAB est ensuite signé avec la clé, sur un ordinateur :
 
-```bash
-keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-```
+  ```bash
+  jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload.jks calcuclasse-non-signe.aab upload
+  ```
 
-Choisissez un mot de passe et **notez-le**. **Sauvegardez `upload.jks` en lieu sûr** (clé USB et cloud) :
-sans elle, vous ne pourrez plus mettre à jour l'application (Google peut la réinitialiser, mais c'est long).
-Ne la mettez jamais dans le dépôt GitHub (le `.gitignore` l'exclut déjà).
-
-## 3. Compiler gratuitement avec GitHub (sans rien installer)
-
-1. Créez un compte sur github.com, puis un **nouveau dépôt privé** (par ex. `calcuclasse`).
-2. Envoyez-y le contenu du dossier `calcuclasse/`. Le plus simple : bouton « uploading an existing file »,
-   puis glissez les dossiers. Vérifiez que `.github/workflows/android.yml` est bien envoyé
-   (les dossiers commençant par un point sont parfois masqués).
-3. Dans le dépôt, allez dans **Settings → Secrets and variables → Actions → New repository secret** et créez :
-
-   | Nom | Valeur |
-   |---|---|
-   | `KEYSTORE_BASE64` | le contenu de votre clé convertie en texte (voir ci-dessous) |
-   | `KEYSTORE_PASSWORD` | le mot de passe choisi à l'étape 2 |
-   | `KEY_ALIAS` | `upload` |
-   | `KEY_PASSWORD` | le même mot de passe (sauf si vous en avez donné un autre pour la clé) |
-
-   Convertir la clé en texte, sur macOS ou Linux :
-
-   ```bash
-   base64 -i upload.jks | tr -d '\n' > keystore-base64.txt
-   ```
-
-   Sous Windows (PowerShell) :
-
-   ```bash
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("upload.jks")) | Out-File keystore-base64.txt
-   ```
-
-   Copiez le contenu de `keystore-base64.txt` dans le secret `KEYSTORE_BASE64`, puis supprimez ce fichier.
-4. Onglet **Actions → « Compiler l'application Android » → Run workflow**. Au bout de 3 à 5 minutes,
-   en bas de la page du résultat, vous trouverez deux fichiers à télécharger :
-   - `calcuclasse-apk-test` : un fichier `.apk` à installer directement sur votre téléphone pour l'essayer ;
-   - `calcuclasse-aab-playstore` : le fichier `.aab` à envoyer sur le Play Store.
-
-> Alternative : installez Android Studio, ouvrez le dossier `android/` et faites
-> *Build → Generate Signed App Bundle*.
+  Le fichier signé est celui qu'on envoie dans la Play Console.
 
 ## 4. Mettre en ligne la politique de confidentialité
 
-Google demande une adresse web. Complétez les `[…]` dans `docs/index.html`, puis dans GitHub :
-**Settings → Pages → Branch : main, dossier /docs**. L'adresse sera du type
-`https://votrepseudo.github.io/calcuclasse/`. Pour cela le dépôt doit être public : vous pouvez aussi
-créer un second petit dépôt public qui ne contient que cette page.
+Google demande une adresse web. Elle est publiée par GitHub Pages à l'adresse
+`https://dacosta-jonathan.github.io/calcuclasse/`.
 
 ## 5. Le compte développeur Google Play
 

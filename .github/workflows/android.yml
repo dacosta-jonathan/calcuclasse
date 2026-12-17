@@ -5,12 +5,12 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android
     steps:
       - uses: actions/checkout@v4
 
@@ -23,32 +23,28 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Récupérer la clé de signature (si configurée)
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Aucune clé configurée : le fichier .aab ne sera pas signé et ne pourra pas être envoyé sur le Play Store."
-          fi
-
-      - name: Compiler (APK de test + AAB pour le Play Store)
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Compiler (APK de test + AAB non signé)
+        working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug bundleRelease
+          set -o pipefail
+          ./gradlew --no-daemon assembleDebug bundleRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: calcuclasse-apk-test
-          path: android/app/build/outputs/apk/debug/*.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: calcuclasse-aab-playstore
-          path: android/app/build/outputs/bundle/release/*.aab
+      # Les fichiers produits (et le journal, même en cas d'échec) sont déposés
+      # dans la branche « builds ». L'AAB est signé ensuite hors de GitHub :
+      # la clé de signature n'est jamais envoyée sur GitHub.
+      - name: Déposer les résultats dans la branche builds
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/calcuclasse-test.apk" 2>/dev/null || true
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/calcuclasse-non-signe.aab" 2>/dev/null || true
+          echo "commit=${GITHUB_SHA} statut=${{ job.status }} date=$(date -u +%FT%TZ)" > "$RUNNER_TEMP/out/STATUT.txt"
+          cd "$RUNNER_TEMP/out"
+          git init -q -b builds
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Compilation de ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" builds
