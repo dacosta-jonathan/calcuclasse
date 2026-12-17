@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône : une petite calculatrice (écran vert + touches), zone utile centrée 66dp -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F1EBDC" android:pathData="M38,26h32a6,6 0,0 1,6 6v44a6,6 0,0 1,-6 6h-32a6,6 0,0 1,-6 -6v-44a6,6 0,0 1,6 -6z"/>
+    <path android:fillColor="#C6D3AE" android:pathData="M39,32h30a2,2 0,0 1,2 2v10a2,2 0,0 1,-2 2h-30a2,2 0,0 1,-2 -2v-10a2,2 0,0 1,2 -2z"/>
+    <path android:fillColor="#1B2818" android:pathData="M58,36h9v2h-9zM62,40h5v3h-5z"/>
+    <path android:fillColor="#3C4B44" android:pathData="M38,51h8v6h-8zM50,51h8v6h-8zM38,61h8v6h-8zM50,61h8v6h-8zM38,71h8v6h-8zM50,71h8v6h-8z"/>
+    <path android:fillColor="#1FA397" android:pathData="M62,51h8v6h-8zM62,61h8v16h-8z"/>
+</vector>
